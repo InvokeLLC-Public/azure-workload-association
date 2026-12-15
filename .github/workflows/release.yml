@@ -36,5 +36,5 @@ jobs:
           sed -e "s|@TAG@|${TAG}|g" -e "s|@REPO@|${REPO}|g" -e "s|@SET_HASH@|${set_hash}|g" -e "s|@REMOVE_HASH@|${remove_hash}|g" \
             .github/release-notes.md > notes.md
           cat SHA256SUMS.txt
-          gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes-file notes.md \
+          gh release create "$TAG" --draft --verify-tag --title "Azure Workload Association ${TAG}" --notes-file notes.md \
             scripts/Set-AzureWorkloadAssociation.ps1 scripts/Remove-AzureWorkloadAssociation.ps1 SHA256SUMS.txt

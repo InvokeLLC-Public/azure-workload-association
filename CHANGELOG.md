@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.1
+
+Documentation only: a shorter README with an at-a-glance summary and Invoke's logo, and the security
+details moved to SECURITY.md. The scripts are unchanged and have the same SHA-256 hashes as v1.0.0.
+
 ## v1.0.0
 
 First public release.
