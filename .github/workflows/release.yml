@@ -1,0 +1,40 @@
+name: Release
+
+# Pushing a tag such as v1.0.0 runs the checks and drafts a release with the scripts and their
+# SHA-256 hashes. A maintainer reviews the draft and publishes it; with immutable releases on, the
+# published files and tag can't be changed.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run the checks
+        shell: pwsh
+        run: ./tests/Run-Tests.ps1
+
+      - name: Draft the release with hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          (cd scripts && sha256sum Set-AzureWorkloadAssociation.ps1 Remove-AzureWorkloadAssociation.ps1) > SHA256SUMS.txt
+          hash_of() { awk -v name="$1" '{ file = $2; sub(/^\*/, "", file) } file == name { print toupper($1) }' SHA256SUMS.txt; }
+          set_hash=$(hash_of Set-AzureWorkloadAssociation.ps1)
+          remove_hash=$(hash_of Remove-AzureWorkloadAssociation.ps1)
+          if [ ${#set_hash} -ne 64 ] || [ ${#remove_hash} -ne 64 ]; then echo "::error::Couldn't compute the SHA-256 hashes."; exit 1; fi
+          sed -e "s|@TAG@|${TAG}|g" -e "s|@REPO@|${REPO}|g" -e "s|@SET_HASH@|${set_hash}|g" -e "s|@REMOVE_HASH@|${remove_hash}|g" \
+            .github/release-notes.md > notes.md
+          cat SHA256SUMS.txt
+          gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes-file notes.md \
+            scripts/Set-AzureWorkloadAssociation.ps1 scripts/Remove-AzureWorkloadAssociation.ps1 SHA256SUMS.txt
